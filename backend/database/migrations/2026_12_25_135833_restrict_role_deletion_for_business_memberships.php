@@ -8,6 +8,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // SQLite cannot perform this named foreign-key alteration.
+        // PostgreSQL applies the production constraint.
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
         Schema::table('business_user', function (Blueprint $table) {
             $table->dropForeign(
                 'business_user_business_id_role_id_foreign'
@@ -25,6 +31,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (Schema::getConnection()->getDriverName() === 'sqlite') {
+            return;
+        }
+
         Schema::table('business_user', function (Blueprint $table) {
             $table->dropForeign(
                 'business_user_business_id_role_id_foreign'
@@ -35,7 +45,6 @@ return new class extends Migration
                 'business_user_business_id_role_id_foreign'
             )
                 ->references(['business_id', 'id'])
-                ->on('roles')
                 ->cascadeOnDelete();
         });
     }
