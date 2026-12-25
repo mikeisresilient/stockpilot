@@ -5,6 +5,7 @@ use App\Http\Controllers\BusinessInvitationController;
 use App\Http\Controllers\BusinessMembershipController;
 use App\Http\Controllers\BusinessRoleController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ProductController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -157,4 +158,43 @@ Route::middleware('auth:sanctum')->group(function () {
       ->whereNumber('category')
       ->middleware('business.permission:categories.archive')
       ->name('businesses.categories.destroy');
+
+    // Product management
+    Route::get('/businesses/{business}/products', [
+        ProductController::class,
+        'index',
+    ])->whereNumber('business')
+      ->middleware('business.permission:products.view')
+      ->name('businesses.products.index');
+
+    Route::post('/businesses/{business}/products', [
+        ProductController::class,
+        'store',
+    ])->whereNumber('business')
+      ->middleware('business.permission:products.create')
+      ->name('businesses.products.store');
+
+    Route::patch('/businesses/{business}/products/{product}', [
+        ProductController::class,
+        'update',
+    ])->whereNumber('business')
+      ->whereNumber('product')
+      ->middleware('business.permission:products.update')
+      ->name('businesses.products.update');
+
+    Route::patch('/businesses/{business}/products/{product}/status', [
+        ProductController::class,
+        'updateStatus',
+    ])->whereNumber('business')
+      ->whereNumber('product')
+      ->middleware('business.permission:products.update')
+      ->name('businesses.products.status');
+
+    Route::delete('/businesses/{business}/products/{product}', [
+        ProductController::class,
+        'destroy',
+    ])->whereNumber('business')
+      ->whereNumber('product')
+      ->middleware('business.permission:products.archive')
+      ->name('businesses.products.destroy');
 });
