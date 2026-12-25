@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessInvitationController;
+use App\Http\Controllers\BusinessMembershipController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -30,9 +31,36 @@ Route::middleware('auth:sanctum')->group(function () {
       ->whereNumber('invitation')
       ->name('businesses.invitations.destroy');
 
-    // Invitation acceptance
     Route::post('/invitations/accept', [
         BusinessInvitationController::class,
         'accept',
     ])->name('invitations.accept');
+
+    // Staff membership management
+    Route::get('/businesses/{business}/members', [
+        BusinessMembershipController::class,
+        'index',
+    ])->whereNumber('business')
+      ->name('businesses.members.index');
+
+    Route::patch('/businesses/{business}/members/{user}/role', [
+        BusinessMembershipController::class,
+        'updateRole',
+    ])->whereNumber('business')
+      ->whereNumber('user')
+      ->name('businesses.members.role');
+
+    Route::patch('/businesses/{business}/members/{user}/status', [
+        BusinessMembershipController::class,
+        'updateStatus',
+    ])->whereNumber('business')
+      ->whereNumber('user')
+      ->name('businesses.members.status');
+
+    Route::delete('/businesses/{business}/members/{user}', [
+        BusinessMembershipController::class,
+        'destroy',
+    ])->whereNumber('business')
+      ->whereNumber('user')
+      ->name('businesses.members.destroy');
 });
