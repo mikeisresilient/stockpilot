@@ -22,6 +22,7 @@ Route::middleware('auth:sanctum')->group(function () {
         BusinessInvitationController::class,
         'store',
     ])->whereNumber('business')
+      ->middleware('business.permission:staff.invite')
       ->name('businesses.invitations.store');
 
     Route::delete('/businesses/{business}/invitations/{invitation}', [
@@ -29,8 +30,10 @@ Route::middleware('auth:sanctum')->group(function () {
         'destroy',
     ])->whereNumber('business')
       ->whereNumber('invitation')
+      ->middleware('business.permission:staff.invite')
       ->name('businesses.invitations.destroy');
 
+    // Invitation acceptance
     Route::post('/invitations/accept', [
         BusinessInvitationController::class,
         'accept',
@@ -41,6 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
         BusinessMembershipController::class,
         'index',
     ])->whereNumber('business')
+      ->middleware('business.permission:staff.view')
       ->name('businesses.members.index');
 
     Route::patch('/businesses/{business}/members/{user}/role', [
@@ -48,6 +52,7 @@ Route::middleware('auth:sanctum')->group(function () {
         'updateRole',
     ])->whereNumber('business')
       ->whereNumber('user')
+      ->middleware('business.permission:staff.change_role')
       ->name('businesses.members.role');
 
     Route::patch('/businesses/{business}/members/{user}/status', [
@@ -55,6 +60,7 @@ Route::middleware('auth:sanctum')->group(function () {
         'updateStatus',
     ])->whereNumber('business')
       ->whereNumber('user')
+      ->middleware('business.permission:staff.change_status')
       ->name('businesses.members.status');
 
     Route::delete('/businesses/{business}/members/{user}', [
@@ -62,5 +68,6 @@ Route::middleware('auth:sanctum')->group(function () {
         'destroy',
     ])->whereNumber('business')
       ->whereNumber('user')
+      ->middleware('business.permission:staff.remove')
       ->name('businesses.members.destroy');
 });
