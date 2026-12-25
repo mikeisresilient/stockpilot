@@ -62,4 +62,19 @@ class Business extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    public function stockLocations(): HasMany
+    {
+        return $this->hasMany(StockLocation::class);
+    }
+
+    public function stockBalances(): HasMany
+    {
+        return $this->hasMany(StockBalance::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }

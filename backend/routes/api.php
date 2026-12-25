@@ -6,6 +6,7 @@ use App\Http\Controllers\BusinessMembershipController;
 use App\Http\Controllers\BusinessRoleController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\InventoryController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -197,4 +198,69 @@ Route::middleware('auth:sanctum')->group(function () {
       ->whereNumber('product')
       ->middleware('business.permission:products.archive')
       ->name('businesses.products.destroy');
+    // Inventory location management
+    Route::get('/businesses/{business}/inventory/locations', [
+        InventoryController::class,
+        'indexLocations',
+    ])->whereNumber('business')
+      ->middleware('business.permission:inventory.view')
+      ->name('businesses.inventory.locations.index');
+
+    Route::post('/businesses/{business}/inventory/locations', [
+        InventoryController::class,
+        'storeLocation',
+    ])->whereNumber('business')
+      ->middleware('business.permission:inventory.adjust')
+      ->name('businesses.inventory.locations.store');
+
+    // Stock balance and movement queries
+    Route::get('/businesses/{business}/inventory/balances', [
+        InventoryController::class,
+        'indexBalances',
+    ])->whereNumber('business')
+      ->middleware('business.permission:inventory.view')
+      ->name('businesses.inventory.balances.index');
+
+    Route::get('/businesses/{business}/inventory/movements', [
+        InventoryController::class,
+        'indexMovements',
+    ])->whereNumber('business')
+      ->middleware('business.permission:inventory.view')
+      ->name('businesses.inventory.movements.index');
+
+    // Stock receipts and adjustments
+    Route::post('/businesses/{business}/inventory/products/{product}/receive', [
+        InventoryController::class,
+        'receive',
+    ])->whereNumber('business')
+      ->whereNumber('product')
+      ->middleware('business.permission:inventory.adjust')
+      ->name('businesses.inventory.products.receive');
+
+    Route::post('/businesses/{business}/inventory/products/{product}/adjust', [
+        InventoryController::class,
+        'adjust',
+    ])->whereNumber('business')
+      ->whereNumber('product')
+      ->middleware('business.permission:inventory.adjust')
+      ->name('businesses.inventory.products.adjust');
+
+    // Transfer stock between locations
+    Route::post('/businesses/{business}/inventory/products/{product}/transfer', [
+        InventoryController::class,
+        'transfer',
+    ])->whereNumber('business')
+      ->whereNumber('product')
+      ->middleware('business.permission:inventory.transfer')
+      ->name('businesses.inventory.products.transfer');
+
+    // Low-stock threshold management
+    Route::patch('/businesses/{business}/inventory/products/{product}/locations/{location}/reorder-level', [
+        InventoryController::class,
+        'updateReorderLevel',
+    ])->whereNumber('business')
+      ->whereNumber('product')
+      ->whereNumber('location')
+      ->middleware('business.permission:inventory.adjust')
+      ->name('businesses.inventory.products.reorder-level');
 });

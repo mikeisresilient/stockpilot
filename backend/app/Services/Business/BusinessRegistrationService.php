@@ -37,6 +37,15 @@ class BusinessRegistrationService
                 'joined_at' => now(),
             ]);
 
+            // Every new business starts with a default stock location.
+            $business->stockLocations()->create([
+                'created_by' => $owner->getKey(),
+                'name' => 'Main Store',
+                'code' => 'MAIN',
+                'is_default' => true,
+                'status' => 'active',
+            ]);
+
             return $business;
         });
     }

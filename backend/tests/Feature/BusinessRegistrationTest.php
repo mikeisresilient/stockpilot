@@ -57,6 +57,21 @@ class BusinessRegistrationTest extends TestCase
             'mike-retail-store'
         )->firstOrFail();
 
+        // Every new business must receive its default stock location.
+        $this->assertDatabaseHas('stock_locations', [
+            'business_id' => $business->id,
+            'created_by' => $owner->id,
+            'name' => 'Main Store',
+            'code' => 'MAIN',
+            'is_default' => true,
+            'status' => 'active',
+        ]);
+
+        $this->assertSame(
+            1,
+            $business->stockLocations()->count()
+        );
+
         // Ownership must come from the authenticated user.
         $this->assertEquals($owner->id, $business->created_by);
 
@@ -148,5 +163,6 @@ class BusinessRegistrationTest extends TestCase
         $this->assertDatabaseCount('businesses', 0);
         $this->assertDatabaseCount('roles', 0);
         $this->assertDatabaseCount('business_user', 0);
+        $this->assertDatabaseCount('stock_locations', 0);
     }
 }
