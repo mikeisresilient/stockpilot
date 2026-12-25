@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BusinessController;
+use App\Http\Controllers\BusinessInvitationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -9,8 +10,29 @@ Route::middleware('auth:sanctum')->group(function () {
         return $request->user();
     });
 
+    // Business registration
     Route::post('/businesses', [
         BusinessController::class,
         'store',
     ])->name('businesses.store');
+
+    // Staff invitations
+    Route::post('/businesses/{business}/invitations', [
+        BusinessInvitationController::class,
+        'store',
+    ])->whereNumber('business')
+      ->name('businesses.invitations.store');
+
+    Route::delete('/businesses/{business}/invitations/{invitation}', [
+        BusinessInvitationController::class,
+        'destroy',
+    ])->whereNumber('business')
+      ->whereNumber('invitation')
+      ->name('businesses.invitations.destroy');
+
+    // Invitation acceptance
+    Route::post('/invitations/accept', [
+        BusinessInvitationController::class,
+        'accept',
+    ])->name('invitations.accept');
 });
