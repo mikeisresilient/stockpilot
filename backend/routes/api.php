@@ -3,6 +3,7 @@
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\BusinessInvitationController;
 use App\Http\Controllers\BusinessMembershipController;
+use App\Http\Controllers\BusinessRoleController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -70,4 +71,50 @@ Route::middleware('auth:sanctum')->group(function () {
       ->whereNumber('user')
       ->middleware('business.permission:staff.remove')
       ->name('businesses.members.destroy');
+
+          // Business role and permission management
+    Route::get('/businesses/{business}/roles', [
+        BusinessRoleController::class,
+        'index',
+    ])->whereNumber('business')
+      ->middleware('business.permission:roles.view')
+      ->name('businesses.roles.index');
+
+    Route::get('/businesses/{business}/permissions', [
+        BusinessRoleController::class,
+        'permissions',
+    ])->whereNumber('business')
+      ->middleware('business.permission:roles.view')
+      ->name('businesses.permissions.index');
+
+    Route::post('/businesses/{business}/roles', [
+        BusinessRoleController::class,
+        'store',
+    ])->whereNumber('business')
+      ->middleware('business.permission:roles.create')
+      ->name('businesses.roles.store');
+
+    Route::patch('/businesses/{business}/roles/{role}', [
+        BusinessRoleController::class,
+        'update',
+    ])->whereNumber('business')
+      ->whereNumber('role')
+      ->middleware('business.permission:roles.update')
+      ->name('businesses.roles.update');
+
+    Route::put('/businesses/{business}/roles/{role}/permissions', [
+        BusinessRoleController::class,
+        'updatePermissions',
+    ])->whereNumber('business')
+      ->whereNumber('role')
+      ->middleware('business.permission:roles.assign_permissions')
+      ->name('businesses.roles.permissions.update');
+
+    Route::delete('/businesses/{business}/roles/{role}', [
+        BusinessRoleController::class,
+        'destroy',
+    ])->whereNumber('business')
+      ->whereNumber('role')
+      ->middleware('business.permission:roles.delete')
+      ->name('businesses.roles.destroy');
 });
