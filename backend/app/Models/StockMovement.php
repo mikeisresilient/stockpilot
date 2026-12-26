@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'quantity_before',
     'quantity_after',
     'transfer_id',
+    'purchase_receipt_id',
     'reference',
     'notes',
 ])]
@@ -68,5 +69,10 @@ class StockMovement extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function purchaseReceipt(): BelongsTo
+    {
+        return $this->belongsTo(PurchaseReceipt::class);
     }
 }

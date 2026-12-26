@@ -10,6 +10,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\PurchaseController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -360,6 +361,52 @@ Route::middleware('auth:sanctum')->group(function () {
       ->middleware('business.permission:inventory.adjust')
       ->name('businesses.inventory.products.reorder-level');
 
+    // Purchase management
+    Route::get('/businesses/{business}/purchases', [
+        PurchaseController::class,
+        'index',
+    ])->whereNumber('business')
+      ->middleware('business.permission:purchases.view')
+      ->name('businesses.purchases.index');
+
+    Route::post('/businesses/{business}/purchases', [
+        PurchaseController::class,
+        'store',
+    ])->whereNumber('business')
+      ->middleware('business.permission:purchases.create')
+      ->name('businesses.purchases.store');
+
+    Route::get('/businesses/{business}/purchases/{purchase}', [
+        PurchaseController::class,
+        'show',
+    ])->whereNumber('business')
+      ->whereNumber('purchase')
+      ->middleware('business.permission:purchases.view')
+      ->name('businesses.purchases.show');
+
+    Route::patch('/businesses/{business}/purchases/{purchase}/cancel', [
+        PurchaseController::class,
+        'cancel',
+    ])->whereNumber('business')
+      ->whereNumber('purchase')
+      ->middleware('business.permission:purchases.cancel')
+      ->name('businesses.purchases.cancel');
+
+    Route::post('/businesses/{business}/purchases/{purchase}/payments', [
+        PurchaseController::class,
+        'storePayment',
+    ])->whereNumber('business')
+      ->whereNumber('purchase')
+      ->middleware('business.permission:purchases.create')
+      ->name('businesses.purchases.payments.store');
+
+    Route::post('/businesses/{business}/purchases/{purchase}/receipts', [
+        PurchaseController::class,
+        'storeReceipt',
+    ])->whereNumber('business')
+      ->whereNumber('purchase')
+      ->middleware('business.permission:purchases.receive')
+      ->name('businesses.purchases.receipts.store');
     // Sales management
     // Read access is authorized in SalesService so sales.view_own
     // and sales.view_all can share these endpoints.

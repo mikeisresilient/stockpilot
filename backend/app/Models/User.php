@@ -88,4 +88,19 @@ class User extends Authenticatable
     {
         return $this->hasMany(SalePayment::class, 'recorded_by');
     }
+
+    public function createdPurchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class, 'created_by');
+    }
+
+    public function receivedPurchaseReceipts(): HasMany
+    {
+        return $this->hasMany(PurchaseReceipt::class, 'received_by');
+    }
+
+    public function recordedPurchasePayments(): HasMany
+    {
+        return $this->hasMany(PurchasePayment::class, 'recorded_by');
+    }
 }

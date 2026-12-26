@@ -56,4 +56,9 @@ class StockLocation extends Model
     {
         return $this->hasMany(Sale::class, 'location_id');
     }
+
+    public function purchaseReceipts(): HasMany
+    {
+        return $this->hasMany(PurchaseReceipt::class, 'location_id');
+    }
 }
