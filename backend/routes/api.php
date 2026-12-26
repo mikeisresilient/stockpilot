@@ -9,6 +9,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\SalesController;
+use App\Http\Controllers\SupplierController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -208,6 +209,53 @@ Route::middleware('auth:sanctum')->group(function () {
       ->whereNumber('customer')
       ->middleware('business.permission:customers.archive')
       ->name('businesses.customers.destroy');
+    // Supplier management
+    Route::get('/businesses/{business}/suppliers', [
+        SupplierController::class,
+        'index',
+    ])->whereNumber('business')
+      ->middleware('business.permission:suppliers.view')
+      ->name('businesses.suppliers.index');
+
+    Route::post('/businesses/{business}/suppliers', [
+        SupplierController::class,
+        'store',
+    ])->whereNumber('business')
+      ->middleware('business.permission:suppliers.create')
+      ->name('businesses.suppliers.store');
+
+    Route::get('/businesses/{business}/suppliers/{supplier}', [
+        SupplierController::class,
+        'show',
+    ])->whereNumber('business')
+      ->whereNumber('supplier')
+      ->middleware('business.permission:suppliers.view')
+      ->name('businesses.suppliers.show');
+
+    Route::patch('/businesses/{business}/suppliers/{supplier}', [
+        SupplierController::class,
+        'update',
+    ])->whereNumber('business')
+      ->whereNumber('supplier')
+      ->middleware('business.permission:suppliers.update')
+      ->name('businesses.suppliers.update');
+
+    Route::patch('/businesses/{business}/suppliers/{supplier}/status', [
+        SupplierController::class,
+        'updateStatus',
+    ])->whereNumber('business')
+      ->whereNumber('supplier')
+      ->middleware('business.permission:suppliers.update')
+      ->name('businesses.suppliers.status');
+
+    Route::delete('/businesses/{business}/suppliers/{supplier}', [
+        SupplierController::class,
+        'destroy',
+    ])->whereNumber('business')
+      ->whereNumber('supplier')
+      ->middleware('business.permission:suppliers.archive')
+      ->name('businesses.suppliers.destroy');
+
     // Product management
     Route::get('/businesses/{business}/products', [
         ProductController::class,

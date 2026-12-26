@@ -167,6 +167,7 @@ class DefaultRoleProvisioner
                     'suppliers.view',
                     'suppliers.create',
                     'suppliers.update',
+                    'suppliers.archive',
 
                     'purchases.view',
                     'purchases.create',

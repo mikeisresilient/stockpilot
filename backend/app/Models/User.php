@@ -68,6 +68,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Customer::class, 'created_by');
     }
+
+    public function createdSuppliers(): HasMany
+    {
+        return $this->hasMany(Supplier::class, 'created_by');
+    }
+
     public function createdSales(): HasMany
     {
         return $this->hasMany(Sale::class, 'created_by');
