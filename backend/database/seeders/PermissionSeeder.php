@@ -61,6 +61,7 @@ class PermissionSeeder extends Seeder
             ['customers.view', 'View customers', 'customers'],
             ['customers.create', 'Create customers', 'customers'],
             ['customers.update', 'Update customers', 'customers'],
+            ['customers.archive', 'Archive customers', 'customers'],
 
             // Suppliers
             ['suppliers.view', 'View suppliers', 'suppliers'],

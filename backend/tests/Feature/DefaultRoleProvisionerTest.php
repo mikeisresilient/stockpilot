@@ -29,7 +29,7 @@ class DefaultRoleProvisionerTest extends TestCase
         $this->assertDatabaseCount('roles', 5);
 
         $this->assertSame(
-            46,
+            47,
             $roles['owner']->permissions()->count()
         );
 
@@ -41,6 +41,24 @@ class DefaultRoleProvisionerTest extends TestCase
                 "The {$roleName} role should have sales.discount."
             );
         }
+        foreach (['owner', 'admin', 'manager'] as $roleName) {
+            $this->assertTrue(
+                $roles[$roleName]->permissions()
+                    ->where('code', 'customers.archive')
+                    ->exists(),
+                "The {$roleName} role should have customers.archive."
+            );
+        }
+
+        foreach (['cashier', 'inventory-manager'] as $roleName) {
+            $this->assertFalse(
+                $roles[$roleName]->permissions()
+                    ->where('code', 'customers.archive')
+                    ->exists(),
+                "The {$roleName} role must not have customers.archive."
+            );
+        }
+
 
         $this->assertTrue(
             $roles['admin']->permissions()
@@ -170,12 +188,12 @@ class DefaultRoleProvisionerTest extends TestCase
         );
 
         $this->assertSame(
-            46,
+            47,
             $rolesOne['owner']->permissions()->count()
         );
 
         $this->assertSame(
-            46,
+            47,
             $rolesTwo['owner']->permissions()->count()
         );
     }

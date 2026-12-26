@@ -162,6 +162,7 @@ class DefaultRoleProvisioner
                     'customers.view',
                     'customers.create',
                     'customers.update',
+                    'customers.archive',
 
                     'suppliers.view',
                     'suppliers.create',

@@ -12,6 +12,7 @@ use App\Services\Business\DefaultRoleProvisioner;
 use App\Services\Business\InventoryService;
 use App\Services\Business\ProductService;
 use App\Services\Business\SalesService;
+use App\Services\Business\CustomerService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -435,6 +436,175 @@ class SalesControllerTest extends TestCase
         )
             ->assertUnprocessable()
             ->assertJsonValidationErrors('tax_amount');
+
+        $this->assertDatabaseCount('sales', 0);
+    }
+    public function test_cashier_can_complete_sale_with_registered_customer_through_api(): void
+    {
+        [$business, $owner, $location, $roles] = $this->createBusiness();
+
+        $cashier = User::factory()->create();
+
+        $this->attachMember(
+            $business,
+            $cashier,
+            $roles['cashier']
+        );
+
+        $product = $this->createProduct(
+            $business,
+            $owner,
+            'Registered Customer Product',
+            '25.00'
+        );
+
+        $this->receiveStock(
+            $owner,
+            $business,
+            $product,
+            $location,
+            '5.000'
+        );
+
+        $customer = app(CustomerService::class)->createCustomer(
+            $owner,
+            $business,
+            [
+                'name' => 'Ada Lovelace',
+                'phone' => '08012345678',
+                'email' => 'ada@example.com',
+            ]
+        );
+
+        Sanctum::actingAs($cashier);
+
+        $this->postJson(
+            "/api/businesses/{$business->id}/sales",
+            [
+                'location_id' => $location->id,
+                'customer_id' => $customer->id,
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => '1.000',
+                    ],
+                ],
+            ]
+        )
+            ->assertCreated()
+            ->assertJsonPath('message', 'Sale completed successfully.')
+            ->assertJsonPath('data.customer_id', $customer->id)
+            ->assertJsonPath('data.customer_name', 'Ada Lovelace')
+            ->assertJsonPath('data.customer_phone', '08012345678')
+            ->assertJsonPath('data.customer_email', 'ada@example.com')
+            ->assertJsonPath('data.customer.id', $customer->id)
+            ->assertJsonPath('data.customer.name', 'Ada Lovelace');
+
+        $this->assertDatabaseHas('sales', [
+            'business_id' => $business->id,
+            'customer_id' => $customer->id,
+            'customer_name' => 'Ada Lovelace',
+            'customer_phone' => '08012345678',
+            'customer_email' => 'ada@example.com',
+        ]);
+    }
+
+    public function test_sale_api_rejects_customer_from_another_business(): void
+    {
+        [$businessOne, $ownerOne, $location] = $this->createBusiness();
+
+        [$businessTwo, $ownerTwo] = $this->createBusiness();
+
+        $product = $this->createProduct(
+            $businessOne,
+            $ownerOne,
+            'Business One Product',
+            '25.00'
+        );
+
+        $this->receiveStock(
+            $ownerOne,
+            $businessOne,
+            $product,
+            $location,
+            '5.000'
+        );
+
+        $customer = app(CustomerService::class)->createCustomer(
+            $ownerTwo,
+            $businessTwo,
+            ['name' => 'Foreign Customer']
+        );
+
+        Sanctum::actingAs($ownerOne);
+
+        $this->postJson(
+            "/api/businesses/{$businessOne->id}/sales",
+            [
+                'location_id' => $location->id,
+                'customer_id' => $customer->id,
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => '1.000',
+                    ],
+                ],
+            ]
+        )->assertNotFound();
+
+        $this->assertDatabaseCount('sales', 0);
+
+        $this->assertDatabaseHas('stock_balances', [
+            'business_id' => $businessOne->id,
+            'location_id' => $location->id,
+            'product_id' => $product->id,
+            'quantity' => '5.000',
+        ]);
+    }
+
+    public function test_sale_api_rejects_manual_customer_details_with_registered_customer_id(): void
+    {
+        [$business, $owner, $location] = $this->createBusiness();
+
+        $customer = app(CustomerService::class)->createCustomer(
+            $owner,
+            $business,
+            ['name' => 'Ada Lovelace']
+        );
+
+        $product = $this->createProduct(
+            $business,
+            $owner,
+            'Customer Validation Product',
+            '25.00'
+        );
+
+        $this->receiveStock(
+            $owner,
+            $business,
+            $product,
+            $location,
+            '5.000'
+        );
+
+        Sanctum::actingAs($owner);
+
+        $this->postJson(
+            "/api/businesses/{$business->id}/sales",
+            [
+                'location_id' => $location->id,
+                'customer_id' => $customer->id,
+                'customer_name' => 'Different Customer',
+                'items' => [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => '1.000',
+                    ],
+                ],
+            ]
+        )
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('customer_name');
 
         $this->assertDatabaseCount('sales', 0);
     }

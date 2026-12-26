@@ -3,6 +3,7 @@
 namespace App\Services\Business;
 
 use App\Models\Business;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
@@ -97,6 +98,7 @@ class SalesService
             ->with([
                 'location:id,name,code',
                 'cashier:id,name',
+                'customer:id,name,phone,email',
             ])
             ->withCount([
                 'items',
@@ -233,6 +235,35 @@ class SalesService
             255
         );
 
+        $customerId = $options['customer_id'] ?? null;
+
+        if ($customerId !== null) {
+            if (is_string($customerId) && ctype_digit($customerId)) {
+                $customerId = (int) $customerId;
+            }
+
+            if (! is_int($customerId) || $customerId < 1) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'A valid registered customer ID is required.',
+                ]);
+            }
+
+            foreach ([
+                'customer_name',
+                'customer_phone',
+                'customer_email',
+            ] as $snapshotField) {
+                if (
+                    array_key_exists($snapshotField, $options) &&
+                    $options[$snapshotField] !== null
+                ) {
+                    throw ValidationException::withMessages([
+                        $snapshotField => 'Customer details must come from the selected registered customer.',
+                    ]);
+                }
+            }
+        }
+
         $notes = $this->normalizeOptionalText(
             $options['notes'] ?? null,
             'notes',
@@ -255,6 +286,7 @@ class SalesService
             $customerName,
             $customerPhone,
             $customerEmail,
+            $customerId,
             $notes
         ): Sale {
             // Serialize sales and stock writes for this business.
@@ -285,6 +317,27 @@ class SalesService
                     $membership->role_id,
                     'sales.discount'
                 );
+            }
+
+            $customer = null;
+
+            if ($customerId !== null) {
+                $customer = Customer::on($connection->getName())
+                    ->where('business_id', $lockedBusiness->getKey())
+                    ->where('status', Customer::STATUS_ACTIVE)
+                    ->whereKey($customerId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $customer) {
+                    throw (new ModelNotFoundException())
+                        ->setModel(Customer::class);
+                }
+
+                // Receipt snapshots are copied from the registered profile.
+                $customerName = $customer->name;
+                $customerPhone = $customer->phone;
+                $customerEmail = $customer->email;
             }
 
             $location = $this->findLocation(
@@ -409,6 +462,7 @@ class SalesService
 
             $sale = Sale::on($connection->getName())->create([
                 'business_id' => $lockedBusiness->getKey(),
+                'customer_id' => $customer?->getKey(),
                 'location_id' => $location->getKey(),
                 'created_by' => $actor->getKey(),
                 'sale_number' => $saleNumber,
@@ -927,6 +981,7 @@ class SalesService
             ->with([
                 'location:id,name,code',
                 'cashier:id,name',
+                'customer:id,name,phone,email',
                 'items',
                 'payments.recorder:id,name',
             ])

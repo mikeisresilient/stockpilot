@@ -5,6 +5,7 @@ use App\Http\Controllers\BusinessInvitationController;
 use App\Http\Controllers\BusinessMembershipController;
 use App\Http\Controllers\BusinessRoleController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\SalesController;
@@ -161,6 +162,52 @@ Route::middleware('auth:sanctum')->group(function () {
       ->middleware('business.permission:categories.archive')
       ->name('businesses.categories.destroy');
 
+    // Customer management
+    Route::get('/businesses/{business}/customers', [
+        CustomerController::class,
+        'index',
+    ])->whereNumber('business')
+      ->middleware('business.permission:customers.view')
+      ->name('businesses.customers.index');
+
+    Route::post('/businesses/{business}/customers', [
+        CustomerController::class,
+        'store',
+    ])->whereNumber('business')
+      ->middleware('business.permission:customers.create')
+      ->name('businesses.customers.store');
+
+    Route::get('/businesses/{business}/customers/{customer}', [
+        CustomerController::class,
+        'show',
+    ])->whereNumber('business')
+      ->whereNumber('customer')
+      ->middleware('business.permission:customers.view')
+      ->name('businesses.customers.show');
+
+    Route::patch('/businesses/{business}/customers/{customer}', [
+        CustomerController::class,
+        'update',
+    ])->whereNumber('business')
+      ->whereNumber('customer')
+      ->middleware('business.permission:customers.update')
+      ->name('businesses.customers.update');
+
+    Route::patch('/businesses/{business}/customers/{customer}/status', [
+        CustomerController::class,
+        'updateStatus',
+    ])->whereNumber('business')
+      ->whereNumber('customer')
+      ->middleware('business.permission:customers.update')
+      ->name('businesses.customers.status');
+
+    Route::delete('/businesses/{business}/customers/{customer}', [
+        CustomerController::class,
+        'destroy',
+    ])->whereNumber('business')
+      ->whereNumber('customer')
+      ->middleware('business.permission:customers.archive')
+      ->name('businesses.customers.destroy');
     // Product management
     Route::get('/businesses/{business}/products', [
         ProductController::class,

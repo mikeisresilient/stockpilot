@@ -88,8 +88,19 @@ class SalesController extends Controller
             ],
             'tax_amount' => ['missing'],
 
-            'customer_name' => ['sometimes', 'nullable', 'string', 'max:150'],
-            'customer_phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'customer_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'customer_name' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:150',
+            ],
+            'customer_phone' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:30',
+            ],
             'customer_email' => [
                 'sometimes',
                 'nullable',
@@ -127,6 +138,23 @@ class SalesController extends Controller
                 'max:5000',
             ],
         ]);
+
+        if (($validated['customer_id'] ?? null) !== null) {
+            foreach ([
+                'customer_name',
+                'customer_phone',
+                'customer_email',
+            ] as $snapshotField) {
+                if (
+                    array_key_exists($snapshotField, $validated) &&
+                    $validated[$snapshotField] !== null
+                ) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        $snapshotField => 'Customer details must come from the selected registered customer.',
+                    ]);
+                }
+            }
+        }
 
         $locationId = (int) $validated['location_id'];
         $items = $validated['items'];

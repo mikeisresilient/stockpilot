@@ -13,6 +13,7 @@ use App\Services\Business\DefaultRoleProvisioner;
 use App\Services\Business\InventoryService;
 use App\Services\Business\ProductService;
 use App\Services\Business\SalesService;
+use App\Services\Business\CustomerService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -710,6 +711,299 @@ class SalesServiceTest extends TestCase
         });
 
         $this->assertDatabaseCount('sales', 0);
+    }
+    public function test_registered_customer_is_linked_to_sale_and_receipt_snapshots_remain_unchanged(): void
+    {
+        [$business, $owner, $location] = $this->createBusiness();
+
+        $product = $this->createProduct(
+            $business,
+            $owner,
+            'Wireless Mouse',
+            '12.50'
+        );
+
+        $this->receiveStock(
+            $owner,
+            $business,
+            $product,
+            $location,
+            '5.000'
+        );
+
+        $customerService = app(CustomerService::class);
+
+        $customer = $customerService->createCustomer(
+            $owner,
+            $business,
+            [
+                'name' => 'Ada Lovelace',
+                'phone' => '08012345678',
+                'email' => 'ada@example.com',
+            ]
+        );
+
+        $sale = app(SalesService::class)->createSale(
+            $owner,
+            $business,
+            $location->id,
+            [
+                [
+                    'product_id' => $product->id,
+                    'quantity' => '1.000',
+                ],
+            ],
+            [
+                'customer_id' => $customer->id,
+            ]
+        );
+
+        $this->assertSame($customer->id, $sale->customer_id);
+        $this->assertSame('Ada Lovelace', $sale->customer_name);
+        $this->assertSame('08012345678', $sale->customer_phone);
+        $this->assertSame('ada@example.com', $sale->customer_email);
+        $this->assertSame('Ada Lovelace', $sale->customer->name);
+
+        $customerService->updateCustomer(
+            $owner,
+            $business,
+            $customer->id,
+            [
+                'name' => 'Ada Byron',
+                'phone' => '08099998888',
+                'email' => 'ada.byron@example.com',
+            ]
+        );
+
+        $receipt = app(SalesService::class)->getSale(
+            $owner,
+            $business,
+            $sale->id
+        );
+
+        // Historical sale snapshots must not change after profile edits.
+        $this->assertSame('Ada Lovelace', $receipt->customer_name);
+        $this->assertSame('08012345678', $receipt->customer_phone);
+        $this->assertSame('ada@example.com', $receipt->customer_email);
+
+        // The linked profile reflects the customer's current details.
+        $this->assertSame('Ada Byron', $receipt->customer->name);
+        $this->assertSame('08099998888', $receipt->customer->phone);
+        $this->assertSame(
+            'ada.byron@example.com',
+            $receipt->customer->email
+        );
+    }
+
+    public function test_sale_rejects_customer_from_another_business(): void
+    {
+        [$businessOne, $ownerOne, $location] = $this->createBusiness(
+            'sales-business-one'
+        );
+
+        [$businessTwo, $ownerTwo] = $this->createBusiness(
+            'sales-business-two'
+        );
+
+        $product = $this->createProduct(
+            $businessOne,
+            $ownerOne,
+            'Test Product',
+            '20.00'
+        );
+
+        $this->receiveStock(
+            $ownerOne,
+            $businessOne,
+            $product,
+            $location,
+            '5.000'
+        );
+
+        $customer = app(CustomerService::class)->createCustomer(
+            $ownerTwo,
+            $businessTwo,
+            ['name' => 'Foreign Customer']
+        );
+
+        $this->expectNotFoundException(function () use (
+            $ownerOne,
+            $businessOne,
+            $location,
+            $product,
+            $customer
+        ): void {
+            app(SalesService::class)->createSale(
+                $ownerOne,
+                $businessOne,
+                $location->id,
+                [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => '1.000',
+                    ],
+                ],
+                ['customer_id' => $customer->id]
+            );
+        });
+
+        $this->assertDatabaseCount('sales', 0);
+
+        $this->assertDatabaseHas('stock_balances', [
+            'business_id' => $businessOne->id,
+            'location_id' => $location->id,
+            'product_id' => $product->id,
+            'quantity' => '5.000',
+        ]);
+    }
+
+    public function test_sale_rejects_inactive_registered_customer(): void
+    {
+        [$business, $owner, $location] = $this->createBusiness();
+
+        $product = $this->createProduct(
+            $business,
+            $owner,
+            'Test Product',
+            '20.00'
+        );
+
+        $this->receiveStock(
+            $owner,
+            $business,
+            $product,
+            $location,
+            '5.000'
+        );
+
+        $customerService = app(CustomerService::class);
+
+        $customer = $customerService->createCustomer(
+            $owner,
+            $business,
+            ['name' => 'Inactive Customer']
+        );
+
+        $customerService->changeStatus(
+            $owner,
+            $business,
+            $customer->id,
+            'inactive'
+        );
+
+        $this->expectNotFoundException(function () use (
+            $owner,
+            $business,
+            $location,
+            $product,
+            $customer
+        ): void {
+            app(SalesService::class)->createSale(
+                $owner,
+                $business,
+                $location->id,
+                [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => '1.000',
+                    ],
+                ],
+                ['customer_id' => $customer->id]
+            );
+        });
+
+        $this->assertDatabaseCount('sales', 0);
+    }
+
+    public function test_sale_rejects_archived_registered_customer(): void
+    {
+        [$business, $owner, $location] = $this->createBusiness();
+
+        $product = $this->createProduct(
+            $business,
+            $owner,
+            'Test Product',
+            '20.00'
+        );
+
+        $this->receiveStock(
+            $owner,
+            $business,
+            $product,
+            $location,
+            '5.000'
+        );
+
+        $customerService = app(CustomerService::class);
+
+        $customer = $customerService->createCustomer(
+            $owner,
+            $business,
+            ['name' => 'Archived Customer']
+        );
+
+        $customerService->archiveCustomer(
+            $owner,
+            $business,
+            $customer->id
+        );
+
+        $this->expectNotFoundException(function () use (
+            $owner,
+            $business,
+            $location,
+            $product,
+            $customer
+        ): void {
+            app(SalesService::class)->createSale(
+                $owner,
+                $business,
+                $location->id,
+                [
+                    [
+                        'product_id' => $product->id,
+                        'quantity' => '1.000',
+                    ],
+                ],
+                ['customer_id' => $customer->id]
+            );
+        });
+
+        $this->assertDatabaseCount('sales', 0);
+    }
+
+    public function test_registered_customer_cannot_be_combined_with_manual_snapshot_details(): void
+    {
+        [$business, $owner, $location] = $this->createBusiness();
+
+        $customer = app(CustomerService::class)->createCustomer(
+            $owner,
+            $business,
+            ['name' => 'Ada Lovelace']
+        );
+
+        $this->expectValidationException(function () use (
+            $owner,
+            $business,
+            $location,
+            $customer
+        ): void {
+            app(SalesService::class)->createSale(
+                $owner,
+                $business,
+                $location->id,
+                [
+                    [
+                        'product_id' => 1,
+                        'quantity' => '1.000',
+                    ],
+                ],
+                [
+                    'customer_id' => $customer->id,
+                    'customer_name' => 'Different Customer',
+                ]
+            );
+        });
     }
     private function createBusiness(
         string $slug = 'sales-test-business'

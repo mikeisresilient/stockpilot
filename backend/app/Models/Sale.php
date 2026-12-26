@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'business_id',
+    'customer_id',
     'location_id',
     'created_by',
     'sale_number',
@@ -59,6 +60,10 @@ class Sale extends Model
         return $this->belongsTo(Business::class);
     }
 
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class)->withTrashed();
+    }
     public function location(): BelongsTo
     {
         return $this->belongsTo(StockLocation::class, 'location_id');

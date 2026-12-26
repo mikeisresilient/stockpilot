@@ -64,6 +64,10 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function createdCustomers(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'created_by');
+    }
     public function createdSales(): HasMany
     {
         return $this->hasMany(Sale::class, 'created_by');

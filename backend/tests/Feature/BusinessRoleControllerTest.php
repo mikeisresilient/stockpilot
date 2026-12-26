@@ -35,7 +35,7 @@ class BusinessRoleControllerTest extends TestCase
 
         $this->getJson("/api/businesses/{$business->id}/permissions")
             ->assertOk()
-            ->assertJsonCount(46, 'data');
+            ->assertJsonCount(47, 'data');
     }
 
     public function test_owner_can_create_a_custom_role_through_api(): void
