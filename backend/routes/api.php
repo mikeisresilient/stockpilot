@@ -7,6 +7,7 @@ use App\Http\Controllers\BusinessRoleController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\SalesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -263,4 +264,35 @@ Route::middleware('auth:sanctum')->group(function () {
       ->whereNumber('location')
       ->middleware('business.permission:inventory.adjust')
       ->name('businesses.inventory.products.reorder-level');
+
+    // Sales management
+    // Read access is authorized in SalesService so sales.view_own
+    // and sales.view_all can share these endpoints.
+    Route::get('/businesses/{business}/sales', [
+        SalesController::class,
+        'index',
+    ])->whereNumber('business')
+      ->name('businesses.sales.index');
+
+    Route::post('/businesses/{business}/sales', [
+        SalesController::class,
+        'store',
+    ])->whereNumber('business')
+      ->middleware('business.permission:sales.create')
+      ->name('businesses.sales.store');
+
+    Route::get('/businesses/{business}/sales/{sale}', [
+        SalesController::class,
+        'show',
+    ])->whereNumber('business')
+      ->whereNumber('sale')
+      ->name('businesses.sales.show');
+
+    Route::post('/businesses/{business}/sales/{sale}/payments', [
+        SalesController::class,
+        'storePayment',
+    ])->whereNumber('business')
+      ->whereNumber('sale')
+      ->middleware('business.permission:sales.create')
+      ->name('businesses.sales.payments.store');
 });

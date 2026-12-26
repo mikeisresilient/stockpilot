@@ -51,4 +51,9 @@ class StockLocation extends Model
     {
         return $this->hasMany(StockMovement::class, 'location_id');
     }
+
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'location_id');
+    }
 }

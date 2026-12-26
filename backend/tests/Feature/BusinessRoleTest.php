@@ -36,7 +36,7 @@ class BusinessRoleTest extends TestCase
         $permissions = $service->listPermissions($owner, $business);
 
         $this->assertCount(5, $roles);
-        $this->assertCount(45, $permissions);
+        $this->assertCount(46, $permissions);
     }
 
     public function test_owner_can_create_a_custom_role(): void

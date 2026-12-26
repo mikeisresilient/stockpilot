@@ -55,6 +55,7 @@ class PermissionSeeder extends Seeder
             ['sales.create', 'Create sales', 'sales'],
             ['sales.void', 'Void sales', 'sales'],
             ['sales.refund', 'Process refunds', 'sales'],
+            ['sales.discount', 'Apply sale discounts', 'sales'],
 
             // Customers
             ['customers.view', 'View customers', 'customers'],

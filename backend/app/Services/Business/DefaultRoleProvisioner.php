@@ -157,6 +157,7 @@ class DefaultRoleProvisioner
                     'sales.create',
                     'sales.void',
                     'sales.refund',
+                    'sales.discount',
 
                     'customers.view',
                     'customers.create',

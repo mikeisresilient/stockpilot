@@ -94,7 +94,7 @@ class BusinessRegistrationTest extends TestCase
 
         // Owner must have every registered permission.
         $this->assertSame(
-            45,
+            46,
             $ownerRole->permissions()->count()
         );
     }

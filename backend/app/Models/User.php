@@ -63,4 +63,19 @@ class User extends Authenticatable
             ])
             ->withTimestamps();
     }
+
+    public function createdSales(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'created_by');
+    }
+
+    public function voidedSales(): HasMany
+    {
+        return $this->hasMany(Sale::class, 'voided_by');
+    }
+
+    public function recordedSalePayments(): HasMany
+    {
+        return $this->hasMany(SalePayment::class, 'recorded_by');
+    }
 }
