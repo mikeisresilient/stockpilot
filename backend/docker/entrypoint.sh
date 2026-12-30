@@ -37,6 +37,9 @@ if [ "${RUN_MIGRATIONS:-true}" = "true" ]; then
     done
 fi
 
+echo "Seeding required permission data..."
+php artisan db:seed --database=pgsql --force --no-interaction
+
 php artisan config:cache
 
 exec "$@"
