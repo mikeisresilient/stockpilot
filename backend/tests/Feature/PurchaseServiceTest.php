@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Business\DefaultRoleProvisioner;
 use App\Services\Business\PurchaseService;
 use App\Services\Business\SupplierService;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -32,6 +33,7 @@ class PurchaseServiceTest extends TestCase
 
     public function test_owner_can_create_purchase_order_with_calculated_totals_and_snapshots(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2026-12-26 12:00:00', 'UTC'));
         [$business, $owner] = $this->createBusiness();
 
         $supplier = $this->createSupplier($owner, $business);

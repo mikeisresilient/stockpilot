@@ -1,0 +1,35 @@
+# Local backup snapshots
+**/*.bak
+**/*.backup
+**/*.pre-export-backup
+**/*.reports-backup
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Operating system files
+.DS_Store
+Thumbs.db
+# Unused Flutter starter screenshots
+mobile/flutter_*.png
+
+# Local Settings implementation backups
+**/*.pre-settings.bak
+
+# Flutter local build files
+/mobile/.dart_tool/
+/mobile/build/
+
+# Android local configuration
+/mobile/android/.gradle/
+/mobile/android/local.properties
+
+# Android release signing secrets - NEVER COMMIT
+/mobile/android/key.properties
+/mobile/android/app/*.jks
+/mobile/android/app/*.keystore
+**/*.jks
+**/*.keystore
+**/key.properties

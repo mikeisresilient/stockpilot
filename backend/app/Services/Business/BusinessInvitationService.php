@@ -5,6 +5,7 @@ namespace App\Services\Business;
 use App\Models\Business;
 use App\Models\BusinessInvitation;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -16,6 +17,47 @@ class BusinessInvitationService
 {
     private const EXPIRY_HOURS = 72;
 
+    /**
+     * List invitations for a business without exposing invitation tokens.
+     */
+    public function listForBusiness(
+        User $actor,
+        Business $business,
+        int $perPage = 20,
+        ?string $status = null
+    ): LengthAwarePaginator {
+        $connection = DB::connection($business->getConnectionName());
+
+        $this->authorizeInviter($connection, $actor, $business);
+
+        $perPage = max(1, min($perPage, 100));
+
+        // Normalize pending invitations whose expiry has passed.
+        $connection->table('business_invitations')
+            ->where('business_id', $business->getKey())
+            ->where('status', BusinessInvitation::STATUS_PENDING)
+            ->where('expires_at', '<=', now())
+            ->update([
+                'status' => BusinessInvitation::STATUS_EXPIRED,
+                'updated_at' => now(),
+            ]);
+
+        $query = BusinessInvitation::on($connection->getName())
+            ->where('business_id', $business->getKey())
+            ->with([
+                'role:id,name,slug',
+                'inviter:id,name,email',
+            ]);
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        return $query
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage);
+    }
     /**
      * Create a business invitation.
      *

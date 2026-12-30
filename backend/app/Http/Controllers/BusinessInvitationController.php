@@ -17,6 +17,40 @@ use Throwable;
 class BusinessInvitationController extends Controller
 {
     /**
+     * List invitations belonging to the selected business.
+     */
+    public function index(
+        Request $request,
+        Business $business,
+        BusinessInvitationService $invitationService
+    ): JsonResponse {
+        $actor = $request->user();
+
+        abort_unless($actor instanceof User, 401);
+
+        $validated = $request->validate([
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+            'status' => ['sometimes', 'in:pending,accepted,revoked,expired'],
+        ]);
+
+        $invitations = $invitationService->listForBusiness(
+            $actor,
+            $business,
+            (int) ($validated['per_page'] ?? 20),
+            $validated['status'] ?? null
+        );
+
+        return response()->json([
+            'data' => $invitations->items(),
+            'meta' => [
+                'current_page' => $invitations->currentPage(),
+                'last_page' => $invitations->lastPage(),
+                'per_page' => $invitations->perPage(),
+                'total' => $invitations->total(),
+            ],
+        ]);
+    }
+    /**
      * Invite an employee to a business.
      */
     public function store(
