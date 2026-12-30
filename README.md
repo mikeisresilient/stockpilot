@@ -12,6 +12,11 @@ StockPilot is a multi-business inventory and operations platform built with a La
 
 > **Demo environment:** The live application is hosted on free-tier services for portfolio demonstration. The API may take time to wake after inactivity, and the hosting plan has resource limits. Do not use this deployment for critical business operations or sensitive production data.
 
+## Download StockPilot for Android
+
+**[Download StockPilot Android v1.0.0 (APK)](https://github.com/mikeisresilient/stockpilot/releases/latest/download/StockPilot-Android-v1.0.0.apk)**
+
+Install the APK on an Android device to experience the application with the live StockPilot API. An internet connection is required.
 ## Product capabilities
 
 - **Authentication and onboarding:** account registration, login, token-based API access, business creation and business selection.
