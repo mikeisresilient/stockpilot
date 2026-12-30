@@ -28,7 +28,6 @@ RUN apt-get update \
         gmp \
         intl \
         mbstring \
-        opcache \
         pdo_pgsql \
         pgsql \
         zip \
